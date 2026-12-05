@@ -11,6 +11,10 @@ class StudyZone {
   String level;
   bool isFavourite;
 
+  // Milestone 2: when THIS user checked in here (null = not checked in).
+  // Hilman's timeout uses it to check the user out automatically.
+  DateTime? checkedInAt;
+
   StudyZone({
     required this.id,
     required this.zone,
@@ -19,12 +23,18 @@ class StudyZone {
     required this.inUse,
     required this.level,
     this.isFavourite = false,
+    this.checkedInAt,
   });
 
   // Computed, never stored (topic rule).
   int get freeSeats => capacity - inUse;
 
+  // Is this user checked in here right now?
+  bool get isCheckedIn => checkedInAt != null;
+
   // Used by the edit form and check in / check out.
+  // clearCheckIn: true sets checkedInAt back to null
+  // (needed because `checkedInAt ?? this.checkedInAt` can never give null).
   StudyZone copyWith({
     String? zone,
     String? type,
@@ -32,6 +42,8 @@ class StudyZone {
     int? inUse,
     String? level,
     bool? isFavourite,
+    DateTime? checkedInAt,
+    bool clearCheckIn = false,
   }) {
     return StudyZone(
       id: id, // id never changes
@@ -41,10 +53,12 @@ class StudyZone {
       inUse: inUse ?? this.inUse,
       level: level ?? this.level,
       isFavourite: isFavourite ?? this.isFavourite,
+      checkedInAt: clearCheckIn ? null : (checkedInAt ?? this.checkedInAt),
     );
   }
 
   // For shared_preferences (Safwan's storage service).
+  // A DateTime cannot be saved directly, so it is saved as text.
   Map<String, dynamic> toJson() => {
         'id': id,
         'zone': zone,
@@ -53,6 +67,7 @@ class StudyZone {
         'inUse': inUse,
         'level': level,
         'isFavourite': isFavourite,
+        'checkedInAt': checkedInAt?.toIso8601String(),
       };
 
   factory StudyZone.fromJson(Map<String, dynamic> j) => StudyZone(
@@ -63,5 +78,6 @@ class StudyZone {
         inUse: (j['inUse'] as num?)?.toInt() ?? 0,
         level: j['level'] as String? ?? '',
         isFavourite: j['isFavourite'] as bool? ?? false,
+        checkedInAt: DateTime.tryParse(j['checkedInAt'] as String? ?? ''),
       );
 }
