@@ -1,5 +1,6 @@
 // OWNER: Zulharizi — Zone List screen.
-// Milestone 2: search (name or level), type filter chips, "free seats only" toggle.
+// Milestone 2: search (name or level), type filter chips, "free seats only" toggle,
+// add a zone from the form, and update the list after the detail screen.
 import 'package:flutter/material.dart';
 
 import '../models/study_zone.dart';
@@ -10,7 +11,10 @@ import 'zone_form_screen.dart';
 class ZoneListScreen extends StatefulWidget {
   final List<StudyZone> zones;
 
-  const ZoneListScreen({super.key, required this.zones});
+  // NEW: called after this screen changes the list, so the shell can save it.
+  final VoidCallback? onChanged;
+
+  const ZoneListScreen({super.key, required this.zones, this.onChanged});
 
   @override
   State<ZoneListScreen> createState() => _ZoneListScreenState();
@@ -35,6 +39,41 @@ class _ZoneListScreenState extends State<ZoneListScreen> {
     }).toList();
   }
 
+  // NEW: redraw this screen and tell the shell to save.
+  void _listChanged() {
+    setState(() {});
+    widget.onChanged?.call();
+  }
+
+  // NEW (step 5): open the form in add mode; if it returns a zone, add it.
+  Future<void> _openAddForm() async {
+    final newZone = await Navigator.push<StudyZone>(
+      context,
+      MaterialPageRoute(builder: (_) => const ZoneFormScreen()),
+    );
+    if (newZone == null) return; // user pressed back without saving
+    widget.zones.add(newZone);
+    _listChanged();
+  }
+
+  // NEW (step 6): open detail; handle check in/out, edit and delete from there.
+  Future<void> _openDetail(StudyZone zone) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ZoneDetailScreen(
+          zone: zone,
+          onUpdate: (_) => _listChanged(), // check in/out, edit, favourite
+          onDelete: (deleted) {
+            widget.zones.removeWhere((z) => z.id == deleted.id);
+            _listChanged();
+          },
+        ),
+      ),
+    );
+    if (mounted) setState(() {}); // refresh chips when coming back
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -45,10 +84,7 @@ class _ZoneListScreenState extends State<ZoneListScreen> {
         title: const Text('SeatSpot'),
         actions: [
           TextButton.icon(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ZoneFormScreen()),
-            ),
+            onPressed: _openAddForm,
             icon: const Icon(Icons.add),
             label: const Text('Add'),
           ),
@@ -119,12 +155,7 @@ class _ZoneListScreenState extends State<ZoneListScreen> {
                       return Card(
                         clipBehavior: Clip.antiAlias,
                         child: InkWell(
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => ZoneDetailScreen(zone: z),
-                            ),
-                          ),
+                          onTap: () => _openDetail(z),
                           child: Padding(
                             padding: const EdgeInsets.all(16),
                             child: Row(
