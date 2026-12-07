@@ -6,6 +6,7 @@ import 'models/study_zone.dart';
 import 'screens/about_screen.dart';
 import 'screens/saved_screen.dart';
 import 'screens/zone_list_screen.dart';
+import 'services/zone_storage.dart';
 
 class ShellScreen extends StatefulWidget {
   const ShellScreen({super.key});
@@ -16,7 +17,34 @@ class ShellScreen extends StatefulWidget {
 
 class _ShellScreenState extends State<ShellScreen> {
   int _tab = 0;
-  final List<StudyZone> _zones = dummyZones();
+  final _storage = ZoneStorage();
+  final List<StudyZone> _zones = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadZones();
+  }
+
+  // Load saved zones once; on first launch seed the dummy zones and save them.
+  Future<void> _loadZones() async {
+    final saved = await _storage.load();
+    if (!mounted) return;
+    setState(() => _zones.addAll(saved ?? dummyZones()));
+    if (saved == null) await _storage.save(_zones);
+  }
+
+  // Called after every add, edit, delete, check in/out and favourite.
+  // setState also redraws the Saved tab.
+  Future<void> _saveZones() async {
+    setState(() {});
+    await _storage.save(_zones);
+  }
+
+  void _deleteZone(StudyZone zone) {
+    _zones.removeWhere((z) => z.id == zone.id);
+    _saveZones();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,8 +52,12 @@ class _ShellScreenState extends State<ShellScreen> {
       body: IndexedStack(
         index: _tab,
         children: [
-          ZoneListScreen(zones: _zones),
-          SavedScreen(zones: _zones),
+          ZoneListScreen(zones: _zones, onChanged: _saveZones),
+          SavedScreen(
+            zones: _zones,
+            onUpdate: (_) => _saveZones(),
+            onDelete: _deleteZone,
+          ),
           const AboutScreen(),
         ],
       ),
