@@ -1,21 +1,28 @@
-// OWNER: Hilman — Zone Detail screen, Check in / Check out, Delete dialog, E1 Favourites.
+// OWNER: Hilman — Zone Detail screen, Check in / Check out + 2h timeout,
+// Delete dialog, E1 Favourites, and Book a seat button.
 import 'package:flutter/material.dart';
 
+import '../models/booking.dart';
 import '../models/study_zone.dart';
 import '../theme/app_theme.dart';
 import '../widgets/free_seats_chip.dart';
+import 'booking_screen.dart';
 import 'zone_form_screen.dart';
 
 class ZoneDetailScreen extends StatefulWidget {
   final StudyZone zone;
   final ValueChanged<StudyZone>? onUpdate;
   final ValueChanged<StudyZone>? onDelete;
+  final List<Booking> existingBookings;
+  final ValueChanged<Booking>? onBook;
 
   const ZoneDetailScreen({
     super.key,
     required this.zone,
     this.onUpdate,
     this.onDelete,
+    this.existingBookings = const [],
+    this.onBook,
   });
 
   @override
@@ -23,12 +30,48 @@ class ZoneDetailScreen extends StatefulWidget {
 }
 
 class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
+  static const _checkInTimeout = Duration(hours: 2);
+
   late StudyZone _zone;
 
   @override
   void initState() {
     super.initState();
     _zone = widget.zone;
+    _checkAutoTimeout();
+  }
+
+  // If more than 2 hours have passed since check-in, auto check out and notify.
+  void _checkAutoTimeout() {
+    final checkedInAt = _zone.checkedInAt;
+    if (checkedInAt == null) return;
+
+    if (DateTime.now().difference(checkedInAt) >= _checkInTimeout) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() {
+          if (_zone.inUse > 0) _zone.inUse -= 1;
+          _zone.checkedInAt = null;
+        });
+        widget.onUpdate?.call(_zone);
+
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text('You were checked out automatically after 2 hours.'),
+            ),
+          );
+      });
+    }
+  }
+
+  // Formats DateTime to e.g. "3:10 pm".
+  String _formatTime(DateTime dt) {
+    final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final minute = dt.minute.toString().padLeft(2, '0');
+    final period = dt.hour < 12 ? 'am' : 'pm';
+    return '$hour12:$minute $period';
   }
 
   Color get _statusColor {
@@ -38,16 +81,45 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
   }
 
   void _checkIn() {
-    if (_zone.inUse < _zone.capacity) {
-      setState(() => _zone.inUse += 1);
-      widget.onUpdate?.call(_zone);
-    }
+    if (_zone.isCheckedIn || _zone.inUse >= _zone.capacity) return;
+    setState(() {
+      _zone.inUse += 1;
+      _zone.checkedInAt = DateTime.now();
+    });
+    widget.onUpdate?.call(_zone);
   }
 
   void _checkOut() {
-    if (_zone.inUse > 0) {
-      setState(() => _zone.inUse -= 1);
-      widget.onUpdate?.call(_zone);
+    if (_zone.inUse <= 0) return;
+    setState(() {
+      _zone.inUse -= 1;
+      _zone.checkedInAt = null;
+    });
+    widget.onUpdate?.call(_zone);
+  }
+
+  Future<void> _openBooking() async {
+    final booking = await Navigator.push<Booking>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BookingScreen(
+          zone: _zone,
+          existing: widget.existingBookings,
+        ),
+      ),
+    );
+
+    if (booking != null && mounted) {
+      widget.onBook?.call(booking);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Booked ${_zone.zone} for ${booking.dateLabel} (${booking.slot})',
+            ),
+          ),
+        );
     }
   }
 
@@ -124,6 +196,7 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
     final theme = Theme.of(context);
     final isFull = _zone.inUse >= _zone.capacity;
     final isEmpty = _zone.inUse <= 0;
+    final isCheckedIn = _zone.isCheckedIn;
     final occupancy = _zone.capacity > 0 ? _zone.inUse / _zone.capacity : 0.0;
 
     return Scaffold(
@@ -224,7 +297,7 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
 
           const SizedBox(height: 16),
 
-          // Check in / Check out Controls (Topic Twist + Update of CRUD)
+          // Check in / Check out + Timeout Status + Book a Seat
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -238,14 +311,35 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    isFull
-                        ? 'This zone is currently full. Check out a seat when someone leaves.'
-                        : 'Update live occupancy when you take or leave a seat.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  if (isCheckedIn)
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.schedule,
+                          size: 16,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            "You're checked in since ${_formatTime(_zone.checkedInAt!)}",
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    Text(
+                      isFull
+                          ? 'This zone is currently full. Check out a seat when someone leaves.'
+                          : 'Update live occupancy when you take or leave a seat.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 16),
                   Row(
                     children: [
@@ -259,12 +353,25 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: FilledButton.icon(
-                          onPressed: isFull ? null : _checkIn,
+                          onPressed: (isFull || isCheckedIn) ? null : _checkIn,
                           icon: const Icon(Icons.login),
-                          label: Text(isFull ? 'Full' : 'Check in'),
+                          label: Text(
+                            isCheckedIn
+                                ? 'Checked in'
+                                : (isFull ? 'Full' : 'Check in'),
+                          ),
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.tonalIcon(
+                      onPressed: _openBooking,
+                      icon: const Icon(Icons.calendar_month_outlined),
+                      label: const Text('Book a seat'),
+                    ),
                   ),
                 ],
               ),
