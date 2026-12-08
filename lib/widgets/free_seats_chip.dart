@@ -10,28 +10,26 @@ class FreeSeatsChip extends StatelessWidget {
   const FreeSeatsChip({super.key, required this.zone});
 
   // Green = plenty, amber = under 30% free, red = full (colours from SeatColors).
-  Color get _color {
-    if (zone.freeSeats <= 0) return SeatColors.full;
-    if (zone.freeSeats * 10 < zone.capacity * 3) return SeatColors.low;
-    return SeatColors.plenty;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final color = _color;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        border: Border.all(color: color),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        zone.freeSeats <= 0 ? 'FULL' : '${zone.freeSeats} free',
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w700,
-            ),
+    final color = SeatColors.forSeats(zone.freeSeats, zone.capacity);
+    // Screen readers say "19 free seats of 60" instead of the short visual text.
+    return Semantics(
+      label: zone.freeSeats <= 0
+          ? 'Full, no free seats'
+          : '${zone.freeSeats} free seats of ${zone.capacity}',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          zone.freeSeats <= 0 ? 'FULL' : '${zone.freeSeats} free',
+          style: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+        ),
       ),
     );
   }

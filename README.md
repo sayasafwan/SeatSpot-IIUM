@@ -4,47 +4,137 @@ Find a free study seat before you walk over. SeatSpot shows free seats across II
 
 CSCI 4311 Mobile Application Development · Group project · Topic 16 Library Seat Finder
 
-## How to run
+## Install and run
+
+### 1. Prerequisites
+
+| Tool | Version | Check with |
+| --- | --- | --- |
+| Flutter SDK | 3.47 or newer (comes with Dart 3.13+) | `flutter --version` |
+| Git | any recent | `git --version` |
+| Android Studio | latest, with **Android SDK**, **SDK Command-line Tools** and an **Android Emulator** | `flutter doctor` |
+| JDK | 17 (bundled with Android Studio) | `java -version` |
+| VS Code (optional) | with the **Flutter** and **Dart** extensions | — |
+
+Install Flutter from <https://docs.flutter.dev/get-started/install> and add `flutter/bin` to your `PATH`.
+Then accept the Android licences and check that everything is green:
 
 ```bash
-flutter pub get
-flutter run
+flutter doctor --android-licenses
+flutter doctor
 ```
 
-Requires Flutter 3.47+ (Dart 3.13+).
+You only need the **Android toolchain** and **a device** to be OK. Xcode is only needed to run on iPhone (macOS only).
+
+### 2. Get the code
+
+```bash
+git clone https://github.com/sayasafwan/SeatSpot-IIUM.git
+cd SeatSpot-IIUM
+flutter pub get
+```
+
+### 3. Pick a device
+
+- **Emulator:** Android Studio → *Device Manager* → *Create device* (e.g. Pixel 7, API 34) → press ▶.
+- **Real Android phone:** *Settings → About phone* → tap *Build number* 7 times → *Developer options* → turn on *USB debugging*, then plug it in and allow the prompt.
+- **Chrome (quick look only):** `flutter run -d chrome`.
+
+Check the device is seen:
+
+```bash
+flutter devices
+```
+
+### 4. Run
+
+```bash
+flutter run            # picks the only device, or asks you to choose
+flutter run -d <id>    # a specific device from `flutter devices`
+```
+
+While it runs: press `r` for hot reload, `R` for hot restart, `q` to quit.
+
+### 5. Build an APK (to install on any Android phone)
+
+```bash
+flutter build apk --release
+```
+
+The file is at `build/app/outputs/flutter-apk/app-release.apk` (about 50 MB, first build takes ~5 minutes). Copy it to the phone and open it (allow *Install unknown apps*). It is signed with the debug key, which is fine for installing on your own phone but not for the Play Store.
+
+A good backup for the live demo: install the APK on a real phone before presentation day.
+
+### 6. Change the launcher icon
+
+1. Put a square **1024×1024 PNG** at `assets/icon/app_icon.png` (keep the logo away from the edges: Android may crop it to a circle).
+2. Run:
+
+```bash
+dart run flutter_launcher_icons
+```
+
+This writes the Android and iOS icon files. Then fully stop the app and run it again (hot reload does not change the icon).
+
+### 7. Check before a pull request
+
+```bash
+flutter analyze
+flutter test
+```
+
+### Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| `No devices found` | Start the emulator first, or re-plug the phone and accept *Allow USB debugging*. |
+| `Android license status unknown` | `flutter doctor --android-licenses` and accept all. |
+| `version solving failed` / wrong SDK | `flutter upgrade`, then `flutter pub get`. Needs Dart 3.13+. |
+| Gradle build fails after pulling | `flutter clean`, then `flutter pub get`, then run again. |
+| Old data still showing | Uninstall the app (or clear its storage); zones and bookings are saved on the device with `shared_preferences`. If saved data is ever unreadable, the app starts again with the sample zones instead of crashing. |
+
+## How check-in works (auto check-out)
+
+- **Check in** on a zone's detail screen takes one seat (`inUse + 1`) and remembers the time. You can only be checked in once per zone.
+- **Check out** gives the seat back.
+- People forget to check out when they leave, so a check-in **expires after 60 minutes**: the seat is freed automatically and a message says so. The detail screen shows the exact auto check-out time.
+- The check runs when the app opens, when it comes back from the background, and every minute while it is open, so the free-seat counts on the list stay correct even if you never open that zone again.
+- The timeout is one constant: `StudyZone.checkInTimeout` in `lib/models/study_zone.dart`.
+- Limit: there is no server, so the seat is freed the next time **that phone** opens the app, not while it is switched off.
 
 ## Features checklist
 
 ### Core spec
 
-- [ ] 4 screens (list, detail, add/edit form, About) connected by Navigator + bottom nav
-- [ ] One model class `StudyZone` with 5+ fields, list held in state
-- [ ] Full CRUD (add, read, edit, delete with confirm dialog)
-- [ ] Data survives a restart (`shared_preferences`)
-- [ ] Search / filter on the list
-- [ ] Form validation (capacity >= 1, 0 <= inUse <= capacity)
-- [ ] Custom widget `FreeSeatsChip` reused on list tile and detail header
+- [x] 4 screens (list, detail, add/edit form, About) connected by Navigator + bottom nav
+- [x] One model class `StudyZone` with 5+ fields, list held in state
+- [x] Full CRUD (add, read, edit, delete with confirm dialog)
+- [x] Data survives a restart (`shared_preferences`)
+- [x] Search / filter on the list
+- [x] Form validation (capacity >= 1, 0 <= inUse <= capacity)
+- [x] Custom widget `FreeSeatsChip` reused on list tile and detail header
 
 ### Topic twist
 
-- [ ] Free seats computed as `capacity - inUse`, chip turns red / FULL at 0
-- [ ] Filter by zone type (All / Silent / Discussion / Group room) + "only with free seats"
-- [ ] Check in / Check out on detail screen
+- [x] Free seats computed as `capacity - inUse`, chip turns red / FULL at 0
+- [x] Filter by zone type (All / Silent / Discussion / Group room) + "only with free seats"
+- [x] Check in / Check out on detail screen, with 60-minute auto check-out
+- [x] Book a seat for an upcoming day (lecturer's request): saved on the device, listed under *My bookings* on the Saved tab, double bookings blocked
 
 ### Extensions
 
-- [ ] E1 Favourite zones + favourites-only filter
-- [ ] E4 Swipe to delete + Undo SnackBar
-- [ ] E8 Status badge on list tiles
+- [x] E1 Favourite zones + favourites-only filter
+- [x] E4 Swipe to delete + Undo SnackBar
+- [x] E8 Status badge on list tiles
 
 ## Contribution
 
 | Member | Built |
 | --- | --- |
-| Muhammad Zulharizi bin Zafran | Zone List screen, FreeSeatsChip widget, search and type filter, E8 badge |
-| Muhammad Hilman bin Mohd Rizal | Zone Detail screen, Check in / Check out, delete dialog, E1 favourites |
-| Muhammad Syamil bin Jeffry | Add / Edit form screen, form validation, StudyZone model |
-| Muhammad Safwan bin Samsudin | Project setup, theme, bottom nav, About screen, shared_preferences storage, E4 swipe to delete |
+| Muhammad Zulharizi bin Zafran | Zone List screen, FreeSeatsChip widget, search, type filter chips, "free seats only" toggle, add zone from the list |
+| Muhammad Hilman bin Mohd Rizal | Zone Detail screen, Check in / Check out, first check-in timeout, delete dialog, E1 favourites + Saved tab, Book a seat button |
+| Muhammad Syamil bin Jeffry | Add / Edit form screen, form validation, StudyZone model (`checkedInAt`), Booking model, Book a seat screen with date picker, My bookings list |
+| Muhammad Safwan bin Samsudin | Project setup, theme, bottom nav, About screen, shared_preferences storage (zones + bookings), E4 swipe to delete + Undo, E8 status badge, 60-minute auto check-out from every screen, accessibility + release setup, tests, README |
 
 ## Project structure
 
@@ -58,6 +148,8 @@ lib/
   screens/                  one file per screen
   widgets/                  reusable widgets (FreeSeatsChip)
   services/                 storage (shared_preferences)
+google_fonts/               Plus Jakarta Sans bundled, so the app works offline
+assets/icon/app_icon.png    launcher icon source (see step 6)
 ```
 
 ## Team workflow

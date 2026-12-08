@@ -1,5 +1,7 @@
-// OWNER: Hilman — Zone Detail screen, Check in / Check out + 2h timeout,
+// OWNER: Hilman — Zone Detail screen, Check in / Check out + 60-min timeout,
 // Delete dialog, E1 Favourites, and Book a seat button.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/booking.dart';
@@ -30,40 +32,45 @@ class ZoneDetailScreen extends StatefulWidget {
 }
 
 class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
-  static const _checkInTimeout = Duration(hours: 2);
-
   late StudyZone _zone;
+  Timer? _ticker;
 
   @override
   void initState() {
     super.initState();
     _zone = widget.zone;
-    _checkAutoTimeout();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkAutoTimeout());
+    // Re-check every minute while this screen stays open.
+    _ticker = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => _checkAutoTimeout(),
+    );
   }
 
-  // If more than 2 hours have passed since check-in, auto check out and notify.
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  // If the check-in is older than StudyZone.checkInTimeout, auto check out and notify.
   void _checkAutoTimeout() {
-    final checkedInAt = _zone.checkedInAt;
-    if (checkedInAt == null) return;
+    if (!mounted) return;
+    final expired = _zone.expireCheckIn();
+    setState(() {}); // also redraws if the shell already checked us out
+    if (!expired) return;
+    widget.onUpdate?.call(_zone);
 
-    if (DateTime.now().difference(checkedInAt) >= _checkInTimeout) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        setState(() {
-          if (_zone.inUse > 0) _zone.inUse -= 1;
-          _zone.checkedInAt = null;
-        });
-        widget.onUpdate?.call(_zone);
-
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(
-              content: Text('You were checked out automatically after 2 hours.'),
-            ),
-          );
-      });
-    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'You were checked out automatically after '
+            '${StudyZone.checkInTimeout.inMinutes} minutes.',
+          ),
+        ),
+      );
   }
 
   // Formats DateTime to e.g. "3:10 pm".
@@ -74,11 +81,8 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
     return '$hour12:$minute $period';
   }
 
-  Color get _statusColor {
-    if (_zone.freeSeats <= 0) return SeatColors.full;
-    if (_zone.freeSeats * 10 < _zone.capacity * 3) return SeatColors.low;
-    return SeatColors.plenty;
-  }
+  Color get _statusColor =>
+      SeatColors.forSeats(_zone.freeSeats, _zone.capacity);
 
   void _checkIn() {
     if (_zone.isCheckedIn || _zone.inUse >= _zone.capacity) return;
@@ -102,10 +106,8 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
     final booking = await Navigator.push<Booking>(
       context,
       MaterialPageRoute(
-        builder: (_) => BookingScreen(
-          zone: _zone,
-          existing: widget.existingBookings,
-        ),
+        builder: (_) =>
+            BookingScreen(zone: _zone, existing: widget.existingBookings),
       ),
     );
 
@@ -275,10 +277,13 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        '${_zone.inUse} of ${_zone.capacity} seats in use',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                      // Flexible lets this wrap at large text sizes instead of overflowing.
+                      Flexible(
+                        child: Text(
+                          '${_zone.inUse} of ${_zone.capacity} seats in use',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                       Text(
@@ -322,7 +327,8 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            "You're checked in since ${_formatTime(_zone.checkedInAt!)}",
+                            "You're checked in since ${_formatTime(_zone.checkedInAt!)}"
+                            ' · auto check-out at ${_formatTime(_zone.autoCheckOutAt!)}',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.primary,
                               fontWeight: FontWeight.w600,

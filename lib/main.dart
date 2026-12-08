@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'shell_screen.dart';
 import 'theme/app_theme.dart';
 
-void main() => runApp(const SeatSpotApp());
+void main() {
+  // Fonts are bundled in google_fonts/, so never download them (works offline, no internet needed).
+  GoogleFonts.config.allowRuntimeFetching = false;
+  runApp(const SeatSpotApp());
+}
 
 class SeatSpotApp extends StatelessWidget {
   const SeatSpotApp({super.key});

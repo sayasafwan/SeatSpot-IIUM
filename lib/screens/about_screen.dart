@@ -7,8 +7,8 @@ class AboutScreen extends StatelessWidget {
   static const _team = [
     ('Muhammad Zulharizi bin Zafran', 'Zone list · search & filter · seat chip'),
     ('Muhammad Hilman bin Mohd Rizal', 'Zone detail · check in/out · favourites'),
-    ('Muhammad Syamil bin Jeffry', 'Add/edit form · validation · data model'),
-    ('Muhammad Safwan bin Samsudin', 'Storage · navigation · about · swipe to delete'),
+    ('Muhammad Syamil bin Jeffry', 'Add/edit form · validation · data model · booking'),
+    ('Muhammad Safwan bin Samsudin', 'Storage · navigation · swipe to delete · auto check-out'),
   ];
 
   @override

@@ -1,7 +1,10 @@
 // OWNER: Safwan — bottom nav shell. Holds the zone list in state for all tabs.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'data/dummy_zones.dart';
+import 'models/booking.dart';
 import 'models/study_zone.dart';
 import 'screens/about_screen.dart';
 import 'screens/saved_screen.dart';
@@ -19,19 +22,74 @@ class _ShellScreenState extends State<ShellScreen> {
   int _tab = 0;
   final _storage = ZoneStorage();
   final List<StudyZone> _zones = [];
+  final List<Booking> _bookings = [];
+  bool _loading =
+      true; // true until saved data is read, so the list never flashes empty
+
+  Timer? _ticker;
+  AppLifecycleListener? _lifecycle;
 
   @override
   void initState() {
     super.initState();
     _loadZones();
+    // Check-in timeout must run from every tab, not only when a detail screen is open:
+    // on launch (in _loadZones), when the app comes back to the front, and every minute.
+    _lifecycle = AppLifecycleListener(onResume: _expireCheckIns);
+    _ticker = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => _expireCheckIns(),
+    );
   }
 
-  // Load saved zones once; on first launch seed the dummy zones and save them.
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _lifecycle?.dispose();
+    super.dispose();
+  }
+
+  // Load saved zones and bookings once; on first launch seed the dummy zones and save them.
   Future<void> _loadZones() async {
     final saved = await _storage.load();
+    final bookings = await _storage.loadBookings();
     if (!mounted) return;
-    setState(() => _zones.addAll(saved ?? dummyZones()));
+    setState(() {
+      _zones.addAll(saved ?? dummyZones());
+      _bookings.addAll(bookings);
+      _loading = false;
+    });
     if (saved == null) await _storage.save(_zones);
+    _expireCheckIns();
+  }
+
+  void _addBooking(Booking booking) {
+    setState(() => _bookings.add(booking));
+    _storage.saveBookings(_bookings);
+  }
+
+  void _cancelBooking(Booking booking) {
+    setState(() => _bookings.removeWhere((b) => b.id == booking.id));
+    _storage.saveBookings(_bookings);
+  }
+
+  // Auto check out of every zone whose check-in is older than StudyZone.checkInTimeout.
+  void _expireCheckIns() {
+    if (!mounted) return;
+    final expired = _zones.where((z) => z.expireCheckIn()).toList();
+    if (expired.isEmpty) return;
+    _saveZones();
+    final names = expired.map((z) => z.zone).join(', ');
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Checked out of $names automatically after '
+            '${StudyZone.checkInTimeout.inMinutes} minutes.',
+          ),
+        ),
+      );
   }
 
   // Called after every add, edit, delete, check in/out and favourite.
@@ -49,18 +107,28 @@ class _ShellScreenState extends State<ShellScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _tab,
-        children: [
-          ZoneListScreen(zones: _zones, onChanged: _saveZones),
-          SavedScreen(
-            zones: _zones,
-            onUpdate: (_) => _saveZones(),
-            onDelete: _deleteZone,
-          ),
-          const AboutScreen(),
-        ],
-      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : IndexedStack(
+              index: _tab,
+              children: [
+                ZoneListScreen(
+                  zones: _zones,
+                  onChanged: _saveZones,
+                  bookings: _bookings,
+                  onBook: _addBooking,
+                ),
+                SavedScreen(
+                  zones: _zones,
+                  onUpdate: (_) => _saveZones(),
+                  onDelete: _deleteZone,
+                  bookings: _bookings,
+                  onBook: _addBooking,
+                  onCancelBooking: _cancelBooking,
+                ),
+                const AboutScreen(),
+              ],
+            ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),

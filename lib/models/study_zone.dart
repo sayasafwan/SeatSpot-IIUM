@@ -32,6 +32,21 @@ class StudyZone {
   // Is this user checked in here right now?
   bool get isCheckedIn => checkedInAt != null;
 
+  // Users who leave without checking out are freed after this long.
+  static const checkInTimeout = Duration(minutes: 60);
+
+  DateTime? get autoCheckOutAt => checkedInAt?.add(checkInTimeout);
+
+  // Frees the seat if the check-in is older than checkInTimeout.
+  // Returns true only when it actually checked the user out (so callers save + notify once).
+  bool expireCheckIn([DateTime? now]) {
+    final due = autoCheckOutAt;
+    if (due == null || (now ?? DateTime.now()).isBefore(due)) return false;
+    if (inUse > 0) inUse -= 1;
+    checkedInAt = null;
+    return true;
+  }
+
   // Used by the edit form and check in / check out.
   // clearCheckIn: true sets checkedInAt back to null
   // (needed because `checkedInAt ?? this.checkedInAt` can never give null).

@@ -1,5 +1,4 @@
-// OWNER: Syamil — the user's upcoming bookings, with a cancel button.
-// Put it wherever the group agrees (e.g. on the Saved tab).
+// OWNER: Syamil — the user's upcoming bookings, with a cancel button. Shown on the Saved tab.
 import 'package:flutter/material.dart';
 
 import '../models/booking.dart';

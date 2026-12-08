@@ -1,8 +1,11 @@
-// OWNER: Hilman — E1 Favourites screen with filter and FreeSeatsChip reuse.
+// OWNER: Hilman — E1 Favourites screen with filter and FreeSeatsChip reuse,
+// plus Syamil's My bookings list.
 import 'package:flutter/material.dart';
 
+import '../models/booking.dart';
 import '../models/study_zone.dart';
 import '../widgets/free_seats_chip.dart';
+import '../widgets/my_bookings_list.dart';
 import 'zone_detail_screen.dart';
 
 class SavedScreen extends StatefulWidget {
@@ -10,11 +13,19 @@ class SavedScreen extends StatefulWidget {
   final ValueChanged<StudyZone>? onUpdate;
   final ValueChanged<StudyZone>? onDelete;
 
+  // Syamil's bookings: listed at the top of this tab, saved by the shell.
+  final List<Booking> bookings;
+  final ValueChanged<Booking>? onBook;
+  final ValueChanged<Booking>? onCancelBooking;
+
   const SavedScreen({
     super.key,
     required this.zones,
     this.onUpdate,
     this.onDelete,
+    this.bookings = const [],
+    this.onBook,
+    this.onCancelBooking,
   });
 
   @override
@@ -38,8 +49,45 @@ class _SavedScreenState extends State<SavedScreen> {
       body: Column(
         children: [
           Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 16, 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'My bookings',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          // Capped height so many bookings scroll here instead of pushing the zones off screen.
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.3,
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: MyBookingsList(
+                bookings: widget.bookings,
+                onCancel: (b) => widget.onCancelBooking?.call(b),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 16, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Saved zones',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Row(
+            child: Wrap(
               children: [
                 FilterChip(
                   label: const Text('Only with free seats'),
@@ -86,7 +134,7 @@ class _SavedScreenState extends State<SavedScreen> {
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     itemCount: favourites.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final zone = favourites[index];
                       return Card(
@@ -100,6 +148,8 @@ class _SavedScreenState extends State<SavedScreen> {
                                   zone: zone,
                                   onUpdate: widget.onUpdate,
                                   onDelete: widget.onDelete,
+                                  existingBookings: widget.bookings,
+                                  onBook: widget.onBook,
                                 ),
                               ),
                             );
@@ -118,17 +168,18 @@ class _SavedScreenState extends State<SavedScreen> {
                                         zone.zone,
                                         style: theme.textTheme.titleMedium
                                             ?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                              fontWeight: FontWeight.w700,
+                                            ),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
                                         '${zone.type} · ${zone.level}',
                                         style: theme.textTheme.bodySmall
                                             ?.copyWith(
-                                          color: theme
-                                              .colorScheme.onSurfaceVariant,
-                                        ),
+                                              color: theme
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                            ),
                                       ),
                                     ],
                                   ),
