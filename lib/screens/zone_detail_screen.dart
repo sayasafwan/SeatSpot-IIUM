@@ -1,4 +1,4 @@
-// OWNER: Hilman — Zone Detail screen, Check in / Check out + 60-min timeout,
+// OWNER: Hilman — Zone Detail screen, Check in / Check out (alone or as a group) + 60-min timeout,
 // Delete dialog, E1 Favourites, and Book a seat button.
 import 'dart:async';
 
@@ -8,6 +8,7 @@ import '../models/booking.dart';
 import '../models/study_zone.dart';
 import '../theme/app_theme.dart';
 import '../widgets/free_seats_chip.dart';
+import '../widgets/people_stepper.dart';
 import 'booking_screen.dart';
 import 'zone_form_screen.dart';
 
@@ -34,6 +35,7 @@ class ZoneDetailScreen extends StatefulWidget {
 class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
   late StudyZone _zone;
   Timer? _ticker;
+  int _people = 1; // group size picked before Check in
 
   @override
   void initState() {
@@ -84,21 +86,35 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
   Color get _statusColor =>
       SeatColors.forSeats(_zone.freeSeats, _zone.capacity);
 
+  // Never more than the seats free right now (they can change while the screen is open).
+  int get _groupSize => _people.clamp(1, _zone.freeSeats < 1 ? 1 : _zone.freeSeats);
+
   void _checkIn() {
-    if (_zone.isCheckedIn || _zone.inUse >= _zone.capacity) return;
-    setState(() {
-      _zone.inUse += 1;
-      _zone.checkedInAt = DateTime.now();
-    });
+    if (!_zone.checkIn(_groupSize)) return;
+    setState(() => _people = 1);
     widget.onUpdate?.call(_zone);
   }
 
-  void _checkOut() {
+  // A group can leave in parts: ask how many are going. One person (or no
+  // check-in, i.e. someone else left) frees one seat straight away.
+  Future<void> _checkOut() async {
     if (_zone.inUse <= 0) return;
-    setState(() {
-      _zone.inUse -= 1;
-      _zone.checkedInAt = null;
-    });
+    var leaving = 1;
+    if (_zone.checkedInSeats > 1) {
+      final picked = await showModalBottomSheet<int>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => _CheckOutSheet(
+          groupSize: _zone.checkedInSeats,
+          until: _formatTime(_zone.autoCheckOutAt!),
+        ),
+      );
+      // Also stop if the timeout checked the group out while the sheet was open.
+      if (picked == null || !mounted || !_zone.isCheckedIn) return;
+      leaving = picked;
+    }
+    setState(() => _zone.checkOut(leaving));
     widget.onUpdate?.call(_zone);
   }
 
@@ -118,7 +134,8 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              'Booked ${_zone.zone} for ${booking.dateLabel} (${booking.slot})',
+              'Booked ${seatCount(booking.seats)} at ${_zone.zone} for '
+              '${booking.dateLabel} (${booking.slot})',
             ),
           ),
         );
@@ -316,36 +333,46 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  if (isCheckedIn)
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.schedule,
-                          size: 16,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            "You're checked in since ${_formatTime(_zone.checkedInAt!)}"
-                            ' · auto check-out at ${_formatTime(_zone.autoCheckOutAt!)}',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  else
-                    Text(
-                      isFull
-                          ? 'This zone is currently full. Check out a seat when someone leaves.'
-                          : 'Update live occupancy when you take or leave a seat.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                  Text(
+                    isCheckedIn
+                        ? (_zone.checkedInSeats > 1
+                              ? 'Check out when you leave. Your group can leave a few at a time.'
+                              : 'Check out when you leave so others see the seat is free.')
+                        : isFull
+                        ? 'This zone is currently full. Check out a seat when someone leaves.'
+                        : 'Update live occupancy when you take or leave a seat.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
+                  ),
+                  // Grows/shrinks smoothly between the group picker and the checked-in banner.
+                  AnimatedSize(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: isFull && !isCheckedIn ? 0 : 16),
+                      child: isCheckedIn
+                          ? _CheckedInBanner(
+                              people: _zone.checkedInSeats,
+                              since: _formatTime(_zone.checkedInAt!),
+                              until: _formatTime(_zone.autoCheckOutAt!),
+                            )
+                          : isFull
+                          ? const SizedBox(width: double.infinity)
+                          : PeopleStepper(
+                              label: 'People',
+                              hint: _zone.freeSeats == 1
+                                  ? 'Only 1 seat free right now'
+                                  : 'Checking in together? Up to ${_zone.freeSeats}.',
+                              value: _groupSize,
+                              max: _zone.freeSeats,
+                              onChanged: (v) => setState(() => _people = v),
+                            ),
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   Row(
                     children: [
@@ -449,6 +476,117 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// Tinted box shown while this user (and their group) is checked in.
+class _CheckedInBanner extends StatelessWidget {
+  final int people;
+  final String since;
+  final String until;
+
+  const _CheckedInBanner({
+    required this.people,
+    required this.since,
+    required this.until,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final on = theme.colorScheme.onPrimaryContainer;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(people > 1 ? Icons.groups_outlined : Icons.how_to_reg_outlined, color: on),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  people > 1 ? "You're checked in · $people people" : "You're checked in",
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: on,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  'Since $since · auto check-out at $until',
+                  style: theme.textTheme.bodySmall?.copyWith(color: on),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Bottom sheet: how many of the group are leaving. Pops that number, or null.
+class _CheckOutSheet extends StatefulWidget {
+  final int groupSize;
+  final String until; // e.g. "3:10 pm"
+
+  const _CheckOutSheet({required this.groupSize, required this.until});
+
+  @override
+  State<_CheckOutSheet> createState() => _CheckOutSheetState();
+}
+
+class _CheckOutSheetState extends State<_CheckOutSheet> {
+  late int _leaving = widget.groupSize; // most often the whole group leaves
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final staying = widget.groupSize - _leaving;
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              "Who's leaving?",
+              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${widget.groupSize} people are checked in. Anyone staying keeps '
+              'their seat until ${widget.until}.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 20),
+            PeopleStepper(
+              label: 'Leaving now',
+              hint: staying == 0 ? 'Everyone is leaving' : '$staying staying',
+              value: _leaving,
+              max: widget.groupSize,
+              onChanged: (v) => setState(() => _leaving = v),
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(context, _leaving),
+              icon: const Icon(Icons.logout),
+              label: Text(staying == 0 ? 'Check out everyone' : 'Check out $_leaving'),
+            ),
+          ],
+        ),
       ),
     );
   }

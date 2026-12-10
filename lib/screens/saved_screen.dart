@@ -87,20 +87,20 @@ class _SavedScreenState extends State<SavedScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Wrap(
-              children: [
-                FilterChip(
-                  label: const Text('Only with free seats'),
-                  selected: _onlyFree,
-                  onSelected: (v) => setState(() => _onlyFree = v),
-                ),
-              ],
+            child: Align(
+              alignment: Alignment.centerLeft, // line up with the "Saved zones" heading
+              child: FilterChip(
+                label: const Text('Only with free seats'),
+                selected: _onlyFree,
+                onSelected: (v) => setState(() => _onlyFree = v),
+              ),
             ),
           ),
           Expanded(
             child: favourites.isEmpty
                 ? Center(
-                    child: Padding(
+                    // Scrolls instead of overflowing at large text sizes.
+                    child: SingleChildScrollView(
                       padding: const EdgeInsets.all(32),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,

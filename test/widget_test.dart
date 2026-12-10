@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:seatspot_iium/models/booking.dart';
 import 'package:seatspot_iium/models/study_zone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:seatspot_iium/screens/booking_screen.dart';
 import 'package:seatspot_iium/screens/zone_detail_screen.dart';
 import 'package:seatspot_iium/shell_screen.dart';
 
@@ -76,6 +77,155 @@ void main() {
     expect(z.inUse, 3);
   });
 
+  test('group check-in takes N seats, partial check-out keeps the rest', () {
+    final start = DateTime(2026, 12, 8, 10);
+    final z = StudyZone(
+      id: 'z',
+      zone: 'Z',
+      type: 'Silent',
+      capacity: 10,
+      inUse: 4,
+      level: 'L1',
+    );
+
+    expect(z.checkIn(7, start), isFalse); // only 6 free
+    expect(z.inUse, 4);
+
+    expect(z.checkIn(3, start), isTrue);
+    expect(z.inUse, 7);
+    expect(z.checkedInSeats, 3);
+    expect(z.checkIn(1, start), isFalse); // already checked in
+
+    z.checkOut(1);
+    expect(z.inUse, 6);
+    expect(z.checkedInSeats, 2);
+    expect(z.checkedInAt, start); // the timer is not restarted
+
+    z.checkOut(2);
+    expect(z.inUse, 4);
+    expect(z.isCheckedIn, isFalse);
+    expect(z.checkedInSeats, 0);
+  });
+
+  test('auto check-out frees the whole group', () {
+    final start = DateTime(2026, 12, 8, 10);
+    final z = StudyZone(
+      id: 'z',
+      zone: 'Z',
+      type: 'Silent',
+      capacity: 10,
+      inUse: 7,
+      level: 'L1',
+      checkedInAt: start,
+      checkedInSeats: 3,
+    );
+
+    expect(z.expireCheckIn(start.add(StudyZone.checkInTimeout)), isTrue);
+    expect(z.inUse, 4);
+    expect(z.checkedInSeats, 0);
+  });
+
+  test('data saved before group sizes existed reads as 1 person', () {
+    final zone = StudyZone.fromJson({
+      'id': 'z',
+      'capacity': 10,
+      'inUse': 3,
+      'checkedInAt': DateTime(2026, 12, 8, 10).toIso8601String(),
+    });
+    expect(zone.checkedInSeats, 1);
+
+    final old = Booking.fromJson({
+      'id': 'b',
+      'zoneId': 'z',
+      'date': DateTime(2026, 12, 8).toIso8601String(),
+    });
+    expect(old.seats, 1);
+
+    final group = Booking(
+      id: 'b2',
+      zoneId: 'z',
+      zoneName: 'Z',
+      date: DateTime(2026, 12, 8),
+      slot: 'Morning',
+      seats: 4,
+    );
+    expect(Booking.fromJson(group.toJson()).seats, 4);
+  });
+
+  testWidgets('a group checks in together and one person leaves early', (
+    tester,
+  ) async {
+    final zone = StudyZone(
+      id: 'z',
+      zone: 'Z',
+      type: 'Silent',
+      capacity: 10,
+      inUse: 4,
+      level: 'L1',
+    );
+    await tester.pumpWidget(MaterialApp(home: ZoneDetailScreen(zone: zone)));
+
+    await tester.tap(find.byTooltip('More people'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('More people'));
+    await tester.pump();
+    await tester.tap(find.text('Check in'));
+    await tester.pumpAndSettle();
+    expect(zone.inUse, 7);
+    expect(find.textContaining('3 people'), findsOneWidget);
+
+    await tester.tap(find.text('Check out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Fewer people').last);
+    await tester.pump();
+    await tester.tap(find.byTooltip('Fewer people').last);
+    await tester.pump();
+    await tester.tap(find.text('Check out 1'));
+    await tester.pumpAndSettle();
+    expect(zone.inUse, 6);
+    expect(zone.checkedInSeats, 2);
+  });
+
+  testWidgets('booking for a group saves the number of seats', (tester) async {
+    final zone = StudyZone(
+      id: 'z',
+      zone: 'Z',
+      type: 'Group room',
+      capacity: 10,
+      inUse: 0,
+      level: 'L1',
+    );
+    Booking? booked;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => booked = await Navigator.push<Booking>(
+              context,
+              MaterialPageRoute(builder: (_) => BookingScreen(zone: zone)),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byTooltip('More people'),
+      200,
+      scrollable: find.byType(Scrollable).first, // the page, not the day strip
+    );
+    await tester.tap(find.byTooltip('More people'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('More people'));
+    await tester.pump();
+    await tester.tap(find.text('Book 3 seats'));
+    await tester.pumpAndSettle();
+    expect(booked?.seats, 3);
+  });
+
   testWidgets('shell auto checks out a forgotten check-in on launch', (
     tester,
   ) async {
@@ -128,6 +278,7 @@ void main() {
       zoneName: 'Library Pod 3',
       date: DateTime(tomorrow.year, tomorrow.month, tomorrow.day),
       slot: 'Morning',
+      seats: 3,
     );
     SharedPreferences.setMockInitialValues({
       'bookings': jsonEncode([booking.toJson()]),
@@ -138,6 +289,7 @@ void main() {
     await tester.tap(find.text('Saved'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Morning (8 am to 12 pm)'), findsOneWidget);
+    expect(find.text('3 seats'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Cancel booking'));
     await tester.pumpAndSettle();
@@ -188,5 +340,20 @@ void main() {
     await tester.tap(find.text('Library Pod 3'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'detail screen');
+
+    await tester.scrollUntilVisible(
+      find.text('Book a seat'),
+      200,
+      scrollable: find.descendant(
+        of: find.byType(ZoneDetailScreen),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.ensureVisible(find.text('Book a seat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Book a seat'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BookingScreen), findsOneWidget);
+    expect(tester.takeException(), isNull, reason: 'booking screen');
   });
 }

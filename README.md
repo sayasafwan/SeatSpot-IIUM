@@ -8,13 +8,13 @@ CSCI 4311 Mobile Application Development · Group project · Topic 16 Library Se
 
 ### 1. Prerequisites
 
-| Tool | Version | Check with |
-| --- | --- | --- |
-| Flutter SDK | 3.47 or newer (comes with Dart 3.13+) | `flutter --version` |
-| Git | any recent | `git --version` |
-| Android Studio | latest, with **Android SDK**, **SDK Command-line Tools** and an **Android Emulator** | `flutter doctor` |
-| JDK | 17 (bundled with Android Studio) | `java -version` |
-| VS Code (optional) | with the **Flutter** and **Dart** extensions | — |
+| Tool               | Version                                                                              | Check with          |
+| ------------------ | ------------------------------------------------------------------------------------ | ------------------- |
+| Flutter SDK        | 3.47 or newer (comes with Dart 3.13+)                                                | `flutter --version` |
+| Git                | any recent                                                                           | `git --version`     |
+| Android Studio     | latest, with **Android SDK**, **SDK Command-line Tools** and an **Android Emulator** | `flutter doctor`    |
+| JDK                | 17 (bundled with Android Studio)                                                     | `java -version`     |
+| VS Code (optional) | with the **Flutter** and **Dart** extensions                                         | —                   |
 
 Install Flutter from <https://docs.flutter.dev/get-started/install> and add `flutter/bin` to your `PATH`.
 Then accept the Android licences and check that everything is green:
@@ -36,8 +36,8 @@ flutter pub get
 
 ### 3. Pick a device
 
-- **Emulator:** Android Studio → *Device Manager* → *Create device* (e.g. Pixel 7, API 34) → press ▶.
-- **Real Android phone:** *Settings → About phone* → tap *Build number* 7 times → *Developer options* → turn on *USB debugging*, then plug it in and allow the prompt.
+- **Emulator:** Android Studio → _Device Manager_ → _Create device_ (e.g. Pixel 7, API 34) → press ▶.
+- **Real Android phone:** _Settings → About phone_ → tap _Build number_ 7 times → _Developer options_ → turn on _USB debugging_, then plug it in and allow the prompt.
 - **Chrome (quick look only):** `flutter run -d chrome`.
 
 Check the device is seen:
@@ -61,7 +61,7 @@ While it runs: press `r` for hot reload, `R` for hot restart, `q` to quit.
 flutter build apk --release
 ```
 
-The file is at `build/app/outputs/flutter-apk/app-release.apk` (about 50 MB, first build takes ~5 minutes). Copy it to the phone and open it (allow *Install unknown apps*). It is signed with the debug key, which is fine for installing on your own phone but not for the Play Store.
+The file is at `build/app/outputs/flutter-apk/app-release.apk` (about 50 MB, first build takes ~5 minutes). Copy it to the phone and open it (allow _Install unknown apps_). It is signed with the debug key, which is fine for installing on your own phone but not for the Play Store.
 
 A good backup for the live demo: install the APK on a real phone before presentation day.
 
@@ -85,13 +85,13 @@ flutter test
 
 ### Troubleshooting
 
-| Problem | Fix |
-| --- | --- |
-| `No devices found` | Start the emulator first, or re-plug the phone and accept *Allow USB debugging*. |
-| `Android license status unknown` | `flutter doctor --android-licenses` and accept all. |
-| `version solving failed` / wrong SDK | `flutter upgrade`, then `flutter pub get`. Needs Dart 3.13+. |
-| Gradle build fails after pulling | `flutter clean`, then `flutter pub get`, then run again. |
-| Old data still showing | Uninstall the app (or clear its storage); zones and bookings are saved on the device with `shared_preferences`. If saved data is ever unreadable, the app starts again with the sample zones instead of crashing. |
+| Problem                              | Fix                                                                                                                                                                                                               |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `No devices found`                   | Start the emulator first, or re-plug the phone and accept _Allow USB debugging_.                                                                                                                                  |
+| `Android license status unknown`     | `flutter doctor --android-licenses` and accept all.                                                                                                                                                               |
+| `version solving failed` / wrong SDK | `flutter upgrade`, then `flutter pub get`. Needs Dart 3.13+.                                                                                                                                                      |
+| Gradle build fails after pulling     | `flutter clean`, then `flutter pub get`, then run again.                                                                                                                                                          |
+| Old data still showing               | Uninstall the app (or clear its storage); zones and bookings are saved on the device with `shared_preferences`. If saved data is ever unreadable, the app starts again with the sample zones instead of crashing. |
 
 ## How check-in works (auto check-out)
 
@@ -119,7 +119,7 @@ flutter test
 - [x] Free seats computed as `capacity - inUse`, chip turns red / FULL at 0
 - [x] Filter by zone type (All / Silent / Discussion / Group room) + "only with free seats"
 - [x] Check in / Check out on detail screen, with 60-minute auto check-out
-- [x] Book a seat for an upcoming day (lecturer's request): saved on the device, listed under *My bookings* on the Saved tab, double bookings blocked
+- [x] Book a seat for an upcoming day (lecturer's request): saved on the device, listed under _My bookings_ on the Saved tab, double bookings blocked
 
 ### Extensions
 
@@ -129,12 +129,12 @@ flutter test
 
 ## Contribution
 
-| Member | Built |
-| --- | --- |
-| Muhammad Zulharizi bin Zafran | Zone List screen, FreeSeatsChip widget, search, type filter chips, "free seats only" toggle, add zone from the list |
-| Muhammad Hilman bin Mohd Rizal | Zone Detail screen, Check in / Check out, first check-in timeout, delete dialog, E1 favourites + Saved tab, Book a seat button |
-| Muhammad Syamil bin Jeffry | Add / Edit form screen, form validation, StudyZone model (`checkedInAt`), Booking model, Book a seat screen with date picker, My bookings list |
-| Muhammad Safwan bin Samsudin | Project setup, theme, bottom nav, About screen, shared_preferences storage (zones + bookings), E4 swipe to delete + Undo, E8 status badge, 60-minute auto check-out from every screen, accessibility + release setup, tests, README |
+| Member                         | Built |
+| ------------------------------ | ----- |
+| Muhammad Zulharizi bin Zafran  |       |
+| Muhammad Hilman bin Mohd Rizal |       |
+| Muhammad Syamil bin Jeffry     |       |
+| Muhammad Safwan bin Samsudin   |       |
 
 ## Project structure
 

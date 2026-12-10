@@ -68,9 +68,28 @@ class _ShellScreenState extends State<ShellScreen> {
     _storage.saveBookings(_bookings);
   }
 
+  // Cancel now, offer Undo (same pattern as swipe-to-delete on zones).
   void _cancelBooking(Booking booking) {
-    setState(() => _bookings.removeWhere((b) => b.id == booking.id));
+    final index = _bookings.indexWhere((b) => b.id == booking.id);
+    if (index < 0) return;
+    setState(() => _bookings.removeAt(index));
     _storage.saveBookings(_bookings);
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Cancelled ${booking.zoneName} on ${booking.dateLabel}'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () {
+              if (!mounted) return;
+              setState(() => _bookings.insert(index.clamp(0, _bookings.length), booking));
+              _storage.saveBookings(_bookings);
+            },
+          ),
+        ),
+      );
   }
 
   // Auto check out of every zone whose check-in is older than StudyZone.checkInTimeout.

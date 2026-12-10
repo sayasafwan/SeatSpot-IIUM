@@ -268,7 +268,9 @@ class _ZoneListScreenState extends State<ZoneListScreen> {
                                             ),
                                             if (z.isCheckedIn)
                                               _StatusBadge(
-                                                label: "You're here",
+                                                label: z.checkedInSeats > 1
+                                                    ? "You're here · ${z.checkedInSeats}"
+                                                    : "You're here",
                                                 color: Theme.of(context)
                                                     .colorScheme
                                                     .primary,
