@@ -1,4 +1,4 @@
-// "− 3 +" group size picker, shared by Book a seat, Check in and the check-out sheet.
+// OWNER: Syamil — "− 3 +" group size picker, shared by Book a seat, Check in and the check-out sheet.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 

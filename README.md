@@ -95,9 +95,9 @@ flutter test
 
 ## How check-in works (auto check-out)
 
-- **Check in** on a zone's detail screen takes one seat (`inUse + 1`) and remembers the time. You can only be checked in once per zone.
-- **Check out** gives the seat back.
-- People forget to check out when they leave, so a check-in **expires after 60 minutes**: the seat is freed automatically and a message says so. The detail screen shows the exact auto check-out time.
+- **Check in** on a zone's detail screen: pick how many people (1 up to the seats free right now), and `inUse` goes up by that number. The time is remembered. You can only be checked in once per zone.
+- **Check out** gives seats back. Alone: one tap. As a group: choose how many are leaving; anyone staying keeps their seat on the same timer.
+- People forget to check out when they leave, so a check-in **expires after 60 minutes**: the whole group's seats are freed automatically and a message says so. The detail screen shows the exact auto check-out time.
 - The check runs when the app opens, when it comes back from the background, and every minute while it is open, so the free-seat counts on the list stay correct even if you never open that zone again.
 - The timeout is one constant: `StudyZone.checkInTimeout` in `lib/models/study_zone.dart`.
 - Limit: there is no server, so the seat is freed the next time **that phone** opens the app, not while it is switched off.
@@ -118,8 +118,8 @@ flutter test
 
 - [x] Free seats computed as `capacity - inUse`, chip turns red / FULL at 0
 - [x] Filter by zone type (All / Silent / Discussion / Group room) + "only with free seats"
-- [x] Check in / Check out on detail screen, with 60-minute auto check-out
-- [x] Book a seat for an upcoming day (lecturer's request): saved on the device, listed under _My bookings_ on the Saved tab, double bookings blocked
+- [x] Check in / Check out on detail screen, alone or as a group, with 60-minute auto check-out
+- [x] Book seats for an upcoming day (lecturer's request), for one person or a group: saved on the device, listed under _My bookings_ on the Saved tab (cancel with Undo), double bookings blocked
 
 ### Extensions
 
@@ -129,12 +129,16 @@ flutter test
 
 ## Contribution
 
-| Member                         | Built |
-| ------------------------------ | ----- |
-| Muhammad Zulharizi bin Zafran  |       |
-| Muhammad Hilman bin Mohd Rizal |       |
-| Muhammad Syamil bin Jeffry     |       |
-| Muhammad Safwan bin Samsudin   |       |
+Work was split evenly, as planned in the proposal: each member owns 3 parts of the app (a core part, a supporting part, and an extension or extra feature). Each file starts with an `// OWNER:` comment.
+
+| Member                         | Core part | Supporting part | Extension / extra feature |
+| ------------------------------ | --------- | --------------- | ------------------------- |
+| Muhammad Zulharizi bin Zafran  | Zone List screen: search, type filter, "free seats only" (`zone_list_screen.dart`) | `FreeSeatsChip` custom widget, reused on 3 screens (`free_seats_chip.dart`) | E8 status badge on list tiles |
+| Muhammad Hilman bin Mohd Rizal | Zone Detail screen: check in / check out alone or as a group, 60-minute auto check-out (`zone_detail_screen.dart`) | Delete confirm dialog | E1 favourite zones + Saved screen (`saved_screen.dart`) |
+| Muhammad Syamil bin Jeffry     | `StudyZone` model with JSON save / load (`study_zone.dart`) | Add / Edit form with 3 validation rules (`zone_form_screen.dart`) | Book seats ahead, alone or as a group, the lecturer's request (`booking_screen.dart`) |
+| Muhammad Safwan bin Samsudin   | Storage with `shared_preferences`, so data survives a restart (`zone_storage.dart`) | Bottom nav shell + About screen (`shell_screen.dart`, `about_screen.dart`) | E4 swipe to delete + Undo SnackBar |
+
+All four together: the proposal, the 2-minute screen recording and the presentation.
 
 ## Project structure
 
@@ -143,10 +147,10 @@ lib/
   main.dart                 app entry + theme
   shell_screen.dart         bottom nav, holds the zone list in state
   theme/app_theme.dart      colours, fonts, component styles
-  models/study_zone.dart    StudyZone model
+  models/                   StudyZone and Booking models
   data/dummy_zones.dart     sample zones
   screens/                  one file per screen
-  widgets/                  reusable widgets (FreeSeatsChip)
+  widgets/                  reusable widgets (FreeSeatsChip, PeopleStepper, MyBookingsList)
   services/                 storage (shared_preferences)
 google_fonts/               Plus Jakarta Sans bundled, so the app works offline
 assets/icon/app_icon.png    launcher icon source (see step 6)
