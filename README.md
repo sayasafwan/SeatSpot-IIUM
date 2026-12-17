@@ -6,7 +6,7 @@ Find a free study seat before you walk over. SeatSpot shows free seats across II
 
 ## Members
 
-1. Muhammad Zulharizi bin Zafran (2310077) — built: Zone List screen (search, type filter, free-seats-only toggle), `FreeSeatsChip` custom widget, E8 status badge
+1. Muhammad Zulharizi bin Zafran (2310077) — built: Zone List screen (search, type filter, free-seats-only toggle), `FreeSeatsChip` custom widget, E8 status badge, light/dark mode
 2. Muhammad Hilman bin Mohd Rizal (2317797) — built: Zone Detail screen (check in / check out alone or as a group, 60-minute auto check-out), delete confirm dialog, E1 favourites + Saved screen
 3. Muhammad Syamil bin Jeffry (2312689) — built: `StudyZone` model (JSON save / load), Add / Edit form with validation, Book a seat (lecturer's request)
 4. Muhammad Safwan bin Samsudin (2317391) — built: `shared_preferences` storage, bottom nav shell, About screen, E4 swipe to delete + Undo
