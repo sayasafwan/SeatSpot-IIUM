@@ -1,8 +1,34 @@
-# SeatSpot IIUM
+# SeatSpot IIUM — CSCI 4311 Group Project
+
+Section 2 · Group 16 · Topic 16 — Library Seat Finder
 
 Find a free study seat before you walk over. SeatSpot shows free seats across IIUM library and KICT study zones.
 
-CSCI 4311 Mobile Application Development · Group project · Topic 16 Library Seat Finder
+## Members
+
+1. Muhammad Zulharizi bin Zafran (2310077) — built: Zone List screen (search, type filter, free-seats-only toggle), `FreeSeatsChip` custom widget, E8 status badge
+2. Muhammad Hilman bin Mohd Rizal (2317797) — built: Zone Detail screen (check in / check out alone or as a group, 60-minute auto check-out), delete confirm dialog, E1 favourites + Saved screen
+3. Muhammad Syamil bin Jeffry (2312689) — built: `StudyZone` model (JSON save / load), Add / Edit form with validation, Book a seat (lecturer's request)
+4. Muhammad Safwan bin Samsudin (2317391) — built: `shared_preferences` storage, bottom nav shell, About screen, E4 swipe to delete + Undo
+
+## How to run it
+
+```bash
+flutter pub get
+flutter run
+```
+
+Full setup steps are under [Install and run](#install-and-run) below.
+
+## Demo videos (unlisted — total ~10 min)
+
+| Member     | Demonstrates                                                                                    | Link                         |
+| ---------- | ----------------------------------------------------------------------------------------------- | ---------------------------- |
+| Zulharizi  | intro, zone list, search + type filter + free-seats filter, FreeSeatsChip, status badge         | https://youtu.be/T1_vj7xDnUc |
+| Hilman     | zone detail, group check in / check out, 60-min auto check-out, favourites, delete with confirm | https://youtu.be/0SlUVcwOcwA |
+| Syamil     | StudyZone model, add / edit form + validation, book a seat                                      | https://youtu.be/ShM56VUITxk |
+| Safwan     | bottom nav, swipe to delete + Undo, shared_preferences, restart proof, About, closing           | https://youtu.be/eKbNQs42-L0 |
+| Full video | all 4 parts joined (intro → closing)                                                            | https://youtu.be/07bMIEZY2mw |
 
 ## Install and run
 
@@ -106,13 +132,13 @@ flutter test
 
 ### Core spec
 
-- [x] 4 screens (list, detail, add/edit form, About) connected by Navigator + bottom nav
-- [x] One model class `StudyZone` with 5+ fields, list held in state
-- [x] Full CRUD (add, read, edit, delete with confirm dialog)
-- [x] Data survives a restart (`shared_preferences`)
-- [x] Search / filter on the list
-- [x] Form validation (capacity >= 1, 0 <= inUse <= capacity)
-- [x] Custom widget `FreeSeatsChip` reused on list tile and detail header
+- [x] 1. Four screens — list, detail, add/edit form, About (Navigator + bottom nav)
+- [x] 2. One model class `StudyZone` with 5+ fields, list held in state
+- [x] 3. Full CRUD — add, read, edit, delete with confirm dialog
+- [x] 4. Data survives a restart (`shared_preferences`)
+- [x] 5. Search / filter on the list
+- [x] 6. Form validation — 3 rules (name not empty, capacity >= 1, 0 <= inUse <= capacity)
+- [x] 7. Custom widget `FreeSeatsChip` reused in 3 places (list tile, detail header, Saved tab)
 
 ### Topic twist
 
@@ -121,22 +147,22 @@ flutter test
 - [x] Check in / Check out on detail screen, alone or as a group, with 60-minute auto check-out
 - [x] Book seats for an upcoming day (lecturer's request), for one person or a group: saved on the device, listed under _My bookings_ on the Saved tab (cancel with Undo), double bookings blocked
 
-### Extensions
+### Extensions (required: members - 1 = 3)
 
 - [x] E1 Favourite zones + favourites-only filter
 - [x] E4 Swipe to delete + Undo SnackBar
 - [x] E8 Status badge on list tiles
 
-## Contribution
+## Contribution table
 
 Work was split evenly, as planned in the proposal: each member owns 3 parts of the app (a core part, a supporting part, and an extension or extra feature). Each file starts with an `// OWNER:` comment.
 
-| Member                         | Core part | Supporting part | Extension / extra feature |
-| ------------------------------ | --------- | --------------- | ------------------------- |
-| Muhammad Zulharizi bin Zafran  | Zone List screen: search, type filter, "free seats only" (`zone_list_screen.dart`) | `FreeSeatsChip` custom widget, reused on 3 screens (`free_seats_chip.dart`) | E8 status badge on list tiles |
-| Muhammad Hilman bin Mohd Rizal | Zone Detail screen: check in / check out alone or as a group, 60-minute auto check-out (`zone_detail_screen.dart`) | Delete confirm dialog | E1 favourite zones + Saved screen (`saved_screen.dart`) |
-| Muhammad Syamil bin Jeffry     | `StudyZone` model with JSON save / load (`study_zone.dart`) | Add / Edit form with 3 validation rules (`zone_form_screen.dart`) | Book seats ahead, alone or as a group, the lecturer's request (`booking_screen.dart`) |
-| Muhammad Safwan bin Samsudin   | Storage with `shared_preferences`, so data survives a restart (`zone_storage.dart`) | Bottom nav shell + About screen (`shell_screen.dart`, `about_screen.dart`) | E4 swipe to delete + Undo SnackBar |
+| Member                         | Core part                                                                                                          | Supporting part                                                             | Extension / extra feature                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Muhammad Zulharizi bin Zafran  | Zone List screen: search, type filter, "free seats only" (`zone_list_screen.dart`)                                 | `FreeSeatsChip` custom widget, reused on 3 screens (`free_seats_chip.dart`) | E8 status badge on list tiles                                                         |
+| Muhammad Hilman bin Mohd Rizal | Zone Detail screen: check in / check out alone or as a group, 60-minute auto check-out (`zone_detail_screen.dart`) | Delete confirm dialog                                                       | E1 favourite zones + Saved screen (`saved_screen.dart`)                               |
+| Muhammad Syamil bin Jeffry     | `StudyZone` model with JSON save / load (`study_zone.dart`)                                                        | Add / Edit form with 3 validation rules (`zone_form_screen.dart`)           | Book seats ahead, alone or as a group, the lecturer's request (`booking_screen.dart`) |
+| Muhammad Safwan bin Samsudin   | Storage with `shared_preferences`, so data survives a restart (`zone_storage.dart`)                                | Bottom nav shell + About screen (`shell_screen.dart`, `about_screen.dart`)  | E4 swipe to delete + Undo SnackBar                                                    |
 
 All four together: the proposal, the 2-minute screen recording and the presentation.
 
