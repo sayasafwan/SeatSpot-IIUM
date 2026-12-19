@@ -11,7 +11,7 @@ Find a free study seat before you walk over. SeatSpot shows free seats across II
 3. Muhammad Syamil bin Jeffry (2312689) — built: `StudyZone` model (JSON save / load), Add / Edit form with validation, Book a seat (lecturer's request)
 4. Muhammad Safwan bin Samsudin (2317391) — built: `shared_preferences` storage, bottom nav shell, About screen, E4 swipe to delete + Undo
 
-Each member's AI Declaration file's are in this repository
+Each member's AI Declaration files are in this repository
 
 ## How to run it
 
